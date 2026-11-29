@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu editor</title><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Menu editor</b><nav><button class="btn" id="add">Add dish</button><a class="btn ghost" href="dashboard.html">Back to orders</a></nav></header>
+<main style="max-width:720px"><p class="empty" style="margin-bottom:12px">Dishes marked unavailable are hidden from customers. New dishes start hidden until you tick Available and save.</p><div id="list"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const row=i=>`<div class="ord" data-id="${i.id}"><div class="row"><input data-f="name" value="${esc(i.name)}" placeholder="Dish name"><input data-f="price" type="number" value="${i.price}" style="width:120px" placeholder="Price"></div>
+<div class="row"><input data-f="category" value="${esc(i.category)}" placeholder="Category"><select data-f="veg" style="width:140px"><option value="true">Veg</option><option value="false" ${i.veg===false?'selected':''}>Non-veg</option></select></div>
+<div class="row"><input data-f="description" value="${esc(i.description||'')}" placeholder="Short description"></div>
+<div class="row"><label><input type="checkbox" data-f="available" ${i.available?'checked':''} style="width:auto"> Available</label><span><button class="mini" data-a="del">Delete</button><button class="mini fill" data-a="save">Save</button></span></div></div>`;
+const load=async()=>{const{data}=await sb.from('menu_items').select('*').order('category').order('name');$('#list').innerHTML=(data||[]).map(row).join('')||'<p class="empty">No dishes yet. Tap Add dish.</p>'};
+$('#add').onclick=async()=>{await sb.from('menu_items').insert({name:'New dish',category:'Mains',price:0,available:false});load()};
+$('#list').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.ord');
+if(b.dataset.a=='del'){if(confirm('Delete this dish?')){await sb.from('menu_items').delete().eq('id',c.dataset.id);load()}return}
+const f={};c.querySelectorAll('[data-f]').forEach(x=>f[x.dataset.f]=x.type=='checkbox'?x.checked:x.dataset.f=='veg'?x.value=='true':x.dataset.f=='price'?+x.value||0:x.value.trim());
+const{error}=await sb.from('menu_items').update(f).eq('id',c.dataset.id);b.textContent=error?'Failed':'Saved';setTimeout(()=>b.textContent='Save',1500)};
+load();
+</script></body></html>

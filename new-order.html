@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>New order</title><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>New order for a table</b><nav><a class="btn ghost" href="dashboard.html">Back to orders</a></nav></header>
+<main style="max-width:640px"><input id="tn" type="number" min="1" placeholder="Table number" style="margin-bottom:14px"><div class="panel" id="list"></div>
+<div class="row"><b id="tot">Rs 0</b><button class="btn" id="place">Place order</button></div><p class="msg" id="msg"></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();let items=[],q={};
+sb.from('menu_items').select('*').eq('available',true).order('category').order('name').then(({data})=>{items=data||[];$('#list').innerHTML=items.map(i=>`<div class="line"><span>${i.name}<br><small>${i.category} | ${money(i.price)}</small></span><span class="q"><button data-d="-1" data-id="${i.id}">−</button><b id="q${i.id}">0</b><button data-d="1" data-id="${i.id}">+</button></span></div>`).join('')});
+const draw=()=>{let t=0;items.forEach(i=>{$('#q'+i.id).textContent=q[i.id]||0;t+=(q[i.id]||0)*i.price});$('#tot').textContent=money(t);return t};
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;q[id]=Math.max(0,Math.min(20,(q[id]||0)+ +b.dataset.d));draw()};
+$('#place').onclick=async()=>{const sel=items.filter(i=>q[i.id]);if(!$('#tn').value||!sel.length)return $('#msg').textContent='Enter a table number and pick at least one item.';
+const{error}=await sb.from('orders').insert({table_no:+$('#tn').value,items:sel.map(i=>({id:i.id,name:i.name,price:i.price,qty:q[i.id]})),total:draw(),status:'accepted'});
+if(error)return $('#msg').textContent='Could not place the order. Try again.';location.href='dashboard.html'};
+</script></body></html>

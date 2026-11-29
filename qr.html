@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR codes</title><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Table QR codes</b><nav><button class="btn" id="print">Print</button><a class="btn ghost" href="dashboard.html">Back to orders</a></nav></header>
+<main><div class="panel noprint" style="max-width:560px"><p class="empty" style="margin-bottom:8px">Enter the address of your deployed customer site, for example https://my-restaurant.vercel.app</p>
+<input id="site" placeholder="https://your-customer-site.vercel.app" style="margin-bottom:10px"><input id="n" type="number" min="1" max="100" value="10" style="margin-bottom:10px"><button class="btn" id="gen">Create QR codes</button></div><div class="qrs" id="qrs"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);try{$('#site').value=localStorage.getItem('site')||''}catch{}
+$('#gen').onclick=()=>{const base=$('#site').value.trim().replace(/\/+$/,'');if(!base)return $('#site').focus();try{localStorage.setItem('site',base)}catch{}
+$('#qrs').innerHTML='';for(let t=1;t<=+$('#n').value;t++){const c=document.createElement('div');c.className='qrc';c.innerHTML='<div></div><b>Table '+t+'</b>';$('#qrs').append(c);new QRCode(c.firstChild,{text:base+'/index.html?table='+t,width:160,height:160})}};
+$('#print').onclick=()=>window.print();
+</script></body></html>
