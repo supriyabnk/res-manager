@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings</title><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Bill settings</b><nav><a class="btn ghost" href="dashboard.html">Back to orders</a></nav></header>
+<main style="max-width:520px"><div class="panel"><p class="empty" style="margin-bottom:10px">These appear on every bill. GST is added on top of menu prices and split equally into CGST and SGST.</p>
+<input id="nm" placeholder="Restaurant name" style="margin-bottom:10px"><input id="gs" placeholder="GSTIN (optional)" style="margin-bottom:10px"><input id="gp" type="number" min="0" max="28" step="0.5" placeholder="GST percent (usually 5)">
+<p class="msg" id="msg"></p><button class="btn" id="save">Save</button></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();sb.from('settings').select('restaurant_name,gstin,gst_percent').eq('id',1).single().then(({data})=>{if(!data)return;$('#nm').value=data.restaurant_name||'';$('#gs').value=data.gstin||'';$('#gp').value=data.gst_percent})
+$('#save').onclick=async()=>{const gp=+$('#gp').value;if(!$('#nm').value.trim()||!(gp>=0&&gp<=28))return $('#msg').textContent='Enter a name and a GST percent between 0 and 28.';
+ const{error}=await sb.from('settings').update({restaurant_name:$('#nm').value.trim(),gstin:$('#gs').value.trim()||null,gst_percent:gp}).eq('id',1);$('#msg').style.color=error?'':'var(--grn)';$('#msg').textContent=error?'Could not save. Run india.sql first.':'Saved.'}
+</script></body></html>
