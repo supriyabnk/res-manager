@@ -11,3 +11,5 @@ const ROLE='manager';
  if(ROLE=='manager'&&H){const P=location.pathname.split('/').pop(),L=[['dashboard.html','Orders'],['new-order.html','New order'],['menu.html','Menu'],['reports.html','Reports'],['qr.html','QR codes'],['settings.html','Settings']],n=document.createElement('nav');n.className='mnav';n.innerHTML=L.map(([h,t])=>'<a href="'+h+'"'+(P==h?' class="on"':'')+'>'+t+'</a>').join('');H.after(n)}})();
 
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const apiFail=s=>'the server answered with an error (HTTP '+s+'). '+(s==404?'The /api/send-bill function was not found. Check that the manager project contains the api folder and was redeployed.':s==401||s==403?'Vercel may be blocking the page. Use your production address and check Deployment Protection in the project settings.':'Check the function logs in the manager project on Vercel.');
