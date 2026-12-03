@@ -1,11 +1,30 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>QR codes</title><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#5b1a08"><link rel="stylesheet" href="css/style.css"></head><body>
-<header class="top"><b>Table QR codes</b><nav><button class="btn" id="print">Print</button></nav></header>
+<header class="top"><b>Table QR codes</b><nav><button class="btn" id="print">Print all</button></nav></header>
 <main><div class="panel noprint" style="max-width:560px"><p class="empty" style="margin-bottom:8px">Enter the address of your deployed customer site, for example https://my-restaurant.vercel.app</p>
-<input id="site" placeholder="https://your-customer-site.vercel.app" style="margin-bottom:10px"><input id="n" type="number" min="1" max="100" value="10" style="margin-bottom:10px"><button class="btn" id="gen">Create QR codes</button></div><div class="qrs" id="qrs"></div></main>
+<input id="site" placeholder="https://your-customer-site.vercel.app" style="margin-bottom:10px"><input id="n" type="number" min="1" max="100" value="10" style="margin-bottom:10px"><button class="btn" id="gen">Create QR codes</button><p class="msg" id="msg"></p></div><div class="qrs" id="qrs"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const $=s=>document.querySelector(s);try{$('#site').value=localStorage.getItem('site')||''}catch{}
-$('#gen').onclick=()=>{const base=$('#site').value.trim().replace(/\/+$/,'');if(!base)return $('#site').focus();try{localStorage.setItem('site',base)}catch{}
-$('#qrs').innerHTML='';for(let t=1;t<=+$('#n').value;t++){const c=document.createElement('div');c.className='qrc';c.innerHTML='<div></div><b>Table '+t+'</b>';$('#qrs').append(c);new QRCode(c.firstChild,{text:base+'/index.html?table='+t,width:160,height:160})}};
+guard();const W=900,HH=1250;let logo;try{$('#site').value=localStorage.getItem('site')||''}catch{}
+const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+async function card(t,url){const tmp=document.createElement('div');new QRCode(tmp,{text:url,width:470,height:470,colorDark:'#5b1a08',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});await new Promise(r=>setTimeout(r,30));
+ const q=tmp.querySelector('canvas'),c=document.createElement('canvas');c.width=W;c.height=HH;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,W,HH);g.addColorStop(0,'#fdf6ee');g.addColorStop(1,'#fbdcb8');x.fillStyle=g;x.fillRect(0,0,W,HH);
+ x.fillStyle='rgba(244,128,10,.14)';x.beginPath();x.arc(W-60,110,230,0,7);x.fill();x.beginPath();x.arc(40,HH-100,280,0,7);x.fill();
+ x.fillStyle='#5b1a08';x.fillRect(0,0,W,16);x.fillStyle='#f4800a';x.fillRect(0,16,W,8);
+ const lw=380,lh=lw*logo.height/logo.width;x.drawImage(logo,(W-lw)/2,60,lw,lh);x.textAlign='center';
+ x.fillStyle='#5b1a08';x.font='800 72px Fraunces, Georgia, serif';x.fillText('Welcome to Cafetra',W/2,60+lh+85);
+ x.fillStyle='#7a6558';x.font='600 36px "Plus Jakarta Sans", sans-serif';x.fillText('Scan this for menu and more',W/2,60+lh+145);
+ const py=60+lh+185;x.save();x.shadowColor='rgba(91,26,8,.25)';x.shadowBlur=30;x.shadowOffsetY=10;x.fillStyle='#fff';rr(x,175,py,550,550,36);x.fill();x.restore();x.drawImage(q,215,py+40,470,470);
+ x.fillStyle='#5b1a08';rr(x,300,py+575,300,70,35);x.fill();x.fillStyle='#fdf6ee';x.font='700 38px "Plus Jakarta Sans", sans-serif';x.fillText('Table '+t,W/2,py+623);return c}
+$('#gen').onclick=async()=>{const base=$('#site').value.trim().replace(/\/+$/,'');if(!base)return $('#site').focus();try{localStorage.setItem('site',base)}catch{}
+ const b=$('#gen');b.disabled=true;b.textContent='Creating...';
+ await Promise.all([document.fonts.load('800 72px Fraunces'),document.fonts.load('600 36px "Plus Jakarta Sans"'),document.fonts.load('700 38px "Plus Jakarta Sans"')]);
+ if(!logo){logo=new Image();logo.src='img/logo.png';await logo.decode()}
+ $('#qrs').innerHTML='';for(let t=1;t<=+$('#n').value;t++){const c=await card(t,base+'/index.html?table='+t),d=document.createElement('div');d.className='qrc';c.className='qrimg';d.append(c);
+  const a=document.createElement('a');a.className='mini noprint';a.textContent='Download PNG';a.download='Cafetra-Table-'+t+'.png';a.href=c.toDataURL('image/png');d.append(a);$('#qrs').append(d)}
+ b.disabled=false;b.textContent='Create QR codes'};
 $('#print').onclick=()=>window.print();
 </script></body></html>

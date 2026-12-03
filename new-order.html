@@ -11,6 +11,6 @@ sb.from('menu_items').select('*').eq('available',true).order('category').order('
 const draw=()=>{let t=0;items.forEach(i=>{$('#q'+i.id).textContent=q[i.id]||0;t+=(q[i.id]||0)*i.price});$('#tot').textContent=money(t);return t};
 $('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;q[id]=Math.max(0,Math.min(20,(q[id]||0)+ +b.dataset.d));draw()};
 $('#place').onclick=async()=>{const sel=items.filter(i=>q[i.id]);if(!$('#tn').value||!sel.length)return $('#msg').textContent='Enter a table number and pick at least one item.';
-const tn=+$('#tn').value;let sid=(await sb.from('sessions').select('id').eq('table_no',tn).eq('status','open').maybeSingle()).data?.id;if(!sid)sid=(await sb.from('sessions').insert({table_no:tn}).select('id').single()).data?.id;const{error}=await sb.from('orders').insert({session_id:sid,table_no:tn,items:sel.map(i=>({id:i.id,name:i.name,price:i.price,qty:q[i.id]})),total:draw(),status:'accepted'});
+const tn=+$('#tn').value;let sid=(await sb.from('sessions').select('id').eq('table_no',tn).eq('status','open').maybeSingle()).data?.id;if(!sid)sid=(await sb.from('sessions').insert({table_no:tn}).select('id').single()).data?.id;const{error}=await sb.from('orders').insert({session_id:sid,table_no:tn,ordered_by:'Staff',items:sel.map(i=>({id:i.id,name:i.name,price:i.price,qty:q[i.id]})),total:draw(),status:'accepted'});
 if(error)return $('#msg').textContent='Could not place the order. Try again.';location.href='dashboard.html'};
 </script></body></html>

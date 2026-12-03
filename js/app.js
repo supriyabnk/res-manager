@@ -8,4 +8,6 @@ const ago=t=>Math.max(0,Math.floor((Date.now()-new Date(t))/60000))+' min';
 const ROLE='manager';
 (function(){const H=document.querySelector('.top'),b=H&&H.querySelector(':scope > b');
  if(b){const t=b.textContent;b.outerHTML='<a class="brand" href="'+(ROLE=='kitchen'?'board.html':'dashboard.html')+'"><img src="img/icon.png" alt="" width="36" height="36"><span>Cafetra</span></a><span class="ptag">'+t+'</span>'}
- if(ROLE=='manager'&&H){const P=location.pathname.split('/').pop(),L=[['dashboard.html','Orders'],['new-order.html','New order'],['menu.html','Menu'],['qr.html','QR codes'],['settings.html','Settings']],n=document.createElement('nav');n.className='mnav';n.innerHTML=L.map(([h,t])=>'<a href="'+h+'"'+(P==h?' class="on"':'')+'>'+t+'</a>').join('');H.after(n)}})();
+ if(ROLE=='manager'&&H){const P=location.pathname.split('/').pop(),L=[['dashboard.html','Orders'],['new-order.html','New order'],['menu.html','Menu'],['reports.html','Reports'],['qr.html','QR codes'],['settings.html','Settings']],n=document.createElement('nav');n.className='mnav';n.innerHTML=L.map(([h,t])=>'<a href="'+h+'"'+(P==h?' class="on"':'')+'>'+t+'</a>').join('');H.after(n)}})();
+
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
