@@ -1,6 +1,6 @@
 // Manager project: called by the dashboard after "Mark paid and close". Needs the manager's login token.
 // Always answers with JSON so the dashboard can show a clear reason.
-const { sendBill } = require('../lib/bill.js');
+const { sendBill, sendSample } = require('../lib/bill.js');
 module.exports = async (req, res) => {
   try {
     if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -10,6 +10,7 @@ module.exports = async (req, res) => {
     const me = await fetch(U + '/auth/v1/user', { headers: h });
     if (!me.ok) return res.status(401).json({ error: 'not logged in (sign in again on the manager site)' });
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if (body.test_email) return res.json(await sendSample(String(body.test_email).slice(0, 120), h));
     if (!body.session_id) return res.status(400).json({ error: 'session_id missing' });
     res.json(await sendBill(body.session_id, h));
   } catch (e) {
