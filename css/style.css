@@ -49,3 +49,11 @@ textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radi
 .fld{display:block;font-weight:700;font-size:.85rem;margin:12px 0 4px}.fld small{font-weight:400}
 
 [hidden]{display:none!important}
+
+/* skeleton loading */
+.sk{position:relative;overflow:hidden;background:#eadfd3;border-radius:10px;color:transparent!important;pointer-events:none}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:shimmer 1.3s infinite}
+.skl{height:14px;margin:8px 0}.w1{width:72%}.w2{width:48%}.w3{width:30%}.skb{height:36px;width:110px;border-radius:12px}.skimg{width:112px;height:96px;border-radius:14px;flex:none}
+.skcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}.skkpi{height:78px;border-radius:16px}
+.loadfields input,.loadfields textarea{color:transparent!important;background:linear-gradient(90deg,#f1e8dd,#fff,#f1e8dd) 0 0/200% 100%;animation:shimbg 1.2s linear infinite;pointer-events:none}
+@keyframes shimmer{to{transform:translateX(100%)}}@keyframes shimbg{to{background-position:-200% 0}}

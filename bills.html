@@ -29,7 +29,7 @@ async function find(t,digits){
  const{data:bn}=await rng(sb.from('sessions').select('*').eq('status','closed').ilike('bill_no','%'+t+'%').limit(100));(bn||[]).forEach(s=>out.set(s.id,s));
  if(/^\d{1,3}$/.test(t)){const{data:tb}=await rng(sb.from('sessions').select('*').eq('status','closed').eq('table_no',+t).order('closed_at',{ascending:false}).limit(100));(tb||[]).forEach(s=>out.set(s.id,s))}
  return[...out.values()].sort((a,b)=>new Date(b.closed_at)-new Date(a.closed_at))}
-async function load(reset){if(reset){offset=0;rows=[]}
+async function load(reset){if(reset){offset=0;rows=[];$('#list').innerHTML=SK.card(4)}
  const t=$('#q').value.replace(/[,()*%\\]/g,' ').trim(),digits=t.replace(/[\s-]/g,''),list=await find(t,digits),need=list.map(s=>s.id).filter(id=>!(id in G));
  for(let i=0;i<need.length;i+=100){const{data}=await sb.from('guests').select('session_id,name,phone,email,joined_at').in('session_id',need.slice(i,i+100)).order('joined_at');need.slice(i,i+100).forEach(id=>G[id]=[]);(data||[]).forEach(g=>G[g.session_id].push(g))}
  list.forEach(s=>byId[s.id]=s);rows=reset?list:rows.concat(list);

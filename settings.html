@@ -19,12 +19,12 @@
 <script src="js/app.js"></script>
 <script src="lib/emailbill.js"></script>
 <script>
-guard();const F=['restaurant_name','tagline','address','contact_phone','contact_email','gstin','gst_percent','email_from_name','email_subject','email_greeting','email_message','footer_note'],OPT=['tagline','address','contact_phone','contact_email','gstin','email_from_name'];
+guard();document.querySelector('section.panel').classList.add('loadfields');const F=['restaurant_name','tagline','address','contact_phone','contact_email','gstin','gst_percent','email_from_name','email_subject','email_greeting','email_message','footer_note'],OPT=['tagline','address','contact_phone','contact_email','gstin','email_from_name'];
 const val=()=>{const c={};F.forEach(k=>c[k]=$('#'+k).value.trim());c.gst_percent=Number(c.gst_percent)||0;return c};
 const sample=()=>{const c=val(),sub=520,gst=Math.round(sub*c.gst_percent)/100;return{cfg:c,site:location.origin,link:'#',guest:{name:'Asha Verma',phone:'+91 98765 43210',email:'asha@example.com'},others:['Rohan'],bill:{no:'CAF-261204-0007',date:new Date(),table:4,mode:'upi',items:[{name:'Chicken tikka',qty:1,price:280},{name:'Butter naan',qty:4,price:60}],sub,gst,total:sub+gst}}};
 let tm;const paint=()=>{clearTimeout(tm);tm=setTimeout(()=>{$('#pv').srcdoc=EmailBill.render(sample()).html},150)};
 F.forEach(k=>$('#'+k).addEventListener('input',paint));
-sb.from('settings').select('*').eq('id',1).single().then(({data})=>{const d=Object.assign({},EmailBill.DEF,data||{});F.forEach(k=>$('#'+k).value=d[k]??'');$('#gst_percent').value=d.gst_percent;paint()});
+sb.from('settings').select('*').eq('id',1).single().then(({data})=>{document.querySelector('.loadfields')&&document.querySelector('.loadfields').classList.remove('loadfields');const d=Object.assign({},EmailBill.DEF,data||{});F.forEach(k=>$('#'+k).value=d[k]??'');$('#gst_percent').value=d.gst_percent;paint()});
 $('#save').onclick=async()=>{const c=val();if(!c.restaurant_name||!(c.gst_percent>=0&&c.gst_percent<=28))return $('#msg').textContent='Enter a restaurant name and a GST percent between 0 and 28.';
  OPT.forEach(k=>{if(!c[k])c[k]=null});const{error}=await sb.from('settings').update(c).eq('id',1);$('#msg').style.color=error?'':'var(--grn)';$('#msg').textContent=error?'Could not save. Run design.sql in Supabase first.':'Saved.'};
 $('#test').onclick=async()=>{const to=$('#te').value.trim();if(!/^\S+@\S+\.\S+$/.test(to))return $('#msg').textContent='Enter a valid email for the test.';$('#msg').style.color='';$('#msg').textContent='Sending...';
