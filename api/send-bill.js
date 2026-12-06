@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (body.test_email) return res.json(await sendSample(String(body.test_email).slice(0, 120), h));
     if (!body.session_id) return res.status(400).json({ error: 'session_id missing' });
-    res.json(await sendBill(body.session_id, h));
+    res.json(await sendBill(body.session_id, h, { whatsapp: body.only !== 'email' }));
   } catch (e) {
     res.status(500).json({ error: 'The bill function crashed: ' + String((e && e.message) || e).slice(0, 120) });
   }

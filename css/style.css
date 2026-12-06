@@ -47,3 +47,5 @@ label{display:flex;align-items:center;gap:8px;font-weight:600}
 @media print{.qrs{grid-template-columns:1fr 1fr;gap:10px}.qrc{border:0;padding:0}}
 textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink);resize:vertical}textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px #f4800a22}
 .fld{display:block;font-weight:700;font-size:.85rem;margin:12px 0 4px}.fld small{font-weight:400}
+
+[hidden]{display:none!important}
