@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Activity log</title><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#5b1a08"><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Activity log</b><nav></nav></header>
+<main><div class="panel" style="margin-bottom:16px"><div class="row" style="gap:10px;justify-content:flex-start;align-items:flex-end">
+<div style="flex:2 1 260px"><small>Search</small><input id="q" placeholder="Person, action or detail"></div>
+<div style="flex:1 1 130px"><small>From</small><input type="date" id="d1"></div><div style="flex:1 1 130px"><small>To</small><input type="date" id="d2"></div>
+<button class="btn" id="go">Search</button><button class="mini" id="clr">Clear</button></div></div>
+<p class="empty" id="count" style="margin-bottom:10px"></p><div id="tw"></div>
+<button class="btn ghost" id="more" hidden style="width:100%;margin-top:14px">Load more</button></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();requireRole(['owner','manager']);const PAGE=100;let rows=[],offset=0,sk='at',sd=-1;
+const COLS=[['at','Time'],['actor','Who'],['role','Role'],['action','Action'],['detail','Details']];
+const V={at:r=>new Date(r.at).getTime(),actor:r=>(r.actor||'').toLowerCase(),role:r=>r.role||'',action:r=>(r.action||'').toLowerCase(),detail:r=>(r.detail||'').toLowerCase()};
+const cmp=(a,b)=>{const x=V[sk](a),y=V[sk](b);return(x>y?1:x<y?-1:0)*sd};
+const dt=x=>{const d=new Date(x);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'<br><small>'+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</small>'};
+function render(){const list=[...rows].sort(cmp);
+ $('#tw').innerHTML=list.length?`<table class="tbl"><thead><tr>${COLS.map(([k,l])=>`<th data-k="${k}" class="${k==sk?'sorted '+(sd>0?'asc':'desc'):''}" title="Click to sort">${l}</th>`).join('')}</tr></thead><tbody>${list.map(r=>`<tr><td data-l="Time" class="nw">${dt(r.at)}</td><td data-l="Who" class="em">${safe(r.actor||'system')}</td><td data-l="Role">${safe(r.role||'-')}</td><td data-l="Action"><b>${safe(r.action)}</b></td><td data-l="Details">${safe(r.detail||'')}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">No activity found.</p>';
+ $('#count').textContent=rows.length+' event'+(rows.length==1?'':'s')+' shown'}
+async function load(reset){if(reset){offset=0;rows=[];$('#tw').innerHTML='<div class="panel">'+SK.lines(8)+'</div>'}
+ let qb=sb.from('activity_log').select('*').order('at',{ascending:false}).range(offset,offset+PAGE-1);
+ const t=$('#q').value.replace(/[,()*%\\]/g,' ').trim(),a=$('#d1').value,b=$('#d2').value;
+ if(t)qb=qb.or(`actor.ilike.%${t}%,action.ilike.%${t}%,detail.ilike.%${t}%`);
+ if(a)qb=qb.gte('at',new Date(a+'T00:00').toISOString());if(b)qb=qb.lt('at',new Date(new Date(b+'T00:00').getTime()+864e5).toISOString());
+ const{data}=await qb;$('#more').hidden=(data||[]).length<PAGE;offset+=PAGE;rows=reset?(data||[]):rows.concat(data||[]);render()}
+$('#tw').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(k==sk)sd=-sd;else{sk=k;sd=k=='at'?-1:1}render()};
+let tm;$('#q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>load(true),450)});$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(tm);load(true)}});
+$('#go').onclick=()=>load(true);$('#d1').onchange=$('#d2').onchange=()=>load(true);$('#more').onclick=()=>load(false);$('#clr').onclick=()=>{$('#q').value='';$('#d1').value='';$('#d2').value='';load(true)};
+load(true);
+</script></body></html>

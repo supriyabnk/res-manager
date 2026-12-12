@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Staff and roles</title><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#5b1a08"><link rel="stylesheet" href="css/style.css"></head><body>
+<header class="top"><b>Staff and roles</b><nav></nav></header>
+<main style="max-width:980px">
+<div class="panel" id="setup" hidden><h2>Turn on roles</h2><p class="empty" style="margin-bottom:10px">Right now every signed-in person has full access. Click below to make your current login the owner. After that you can add managers, cashiers and kitchen staff, and their access will be limited to their role.</p><button class="btn" id="claim">Make me the owner</button><p class="msg" id="cmsg"></p></div>
+<div class="panel"><h2>Team</h2><div id="team"></div></div>
+<div class="panel"><h2>Add a staff member</h2>
+<div class="mgrid"><div class="f s3"><small>Name</small><input id="sn" placeholder="Full name"></div><div class="f s3"><small>Email (their login)</small><input id="se" type="email" placeholder="name@example.com"></div>
+<div class="f s2"><small>Role</small><select id="sr"><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="kitchen">Kitchen</option><option value="owner">Owner</option></select></div>
+<div class="f s4"><small>Password for a new login <span style="font-weight:400">(at least 8 characters; leave blank if they already have a login)</span></small><input id="sp" type="password" autocomplete="new-password"></div></div>
+<p class="msg" id="msg"></p><button class="btn" id="add">Add staff member</button></div>
+<div class="panel"><h2>What each role can do</h2><div class="tbl-wrap"><table class="tbl" style="font-size:.9rem"><thead><tr><th class="noclick">Role</th><th class="noclick">Can do</th></tr></thead><tbody>
+<tr><td><b>Owner</b></td><td>Everything, including staff, settings, reports and the activity log.</td></tr>
+<tr><td><b>Manager</b></td><td>Orders, bills, menu, reports, feedback, QR codes, settings and the activity log. Cannot manage staff.</td></tr>
+<tr><td><b>Cashier</b></td><td>Orders, new orders for customers, bills and closing tables after payment.</td></tr>
+<tr><td><b>Kitchen</b></td><td>The kitchen board only: cooking, ready, and marking dishes sold out.</td></tr></tbody></table></div></div></main>
+<div id="toast" hidden style="position:fixed;left:50%;bottom:20px;translate:-50% 0;background:#2b1409;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;max-width:90%"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+guard();requireRole(['owner']);let ME='';
+const toast=m=>{$('#toast').textContent=m;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,6000)};
+const RL={owner:'Owner',manager:'Manager',cashier:'Cashier',kitchen:'Kitchen'};
+async function load(){$('#team').innerHTML=SK.lines(3);const{data:u}=await sb.auth.getUser();ME=((u&&u.user&&u.user.email)||'').toLowerCase();
+ const{data,error}=await sb.from('staff').select('*').order('created_at');
+ if(error){$('#team').innerHTML='<p class="empty">Could not load the team. Run roles.sql in Supabase first.</p>';return}
+ $('#setup').hidden=!!(data&&data.length);
+ $('#team').innerHTML=(data||[]).length?`<table class="tbl"><thead><tr><th class="noclick">Name</th><th class="noclick">Email</th><th class="noclick">Role</th><th class="noclick">Status</th><th class="noclick">Actions</th></tr></thead><tbody>`+data.map(s=>`<tr><td data-l="Name"><b>${safe(s.name||'-')}</b>${s.email==ME?' <span class="tag">You</span>':''}</td><td data-l="Email" class="em">${safe(s.email)}</td><td data-l="Role"><select data-role="${safe(s.email)}">${Object.entries(RL).map(([k,v])=>`<option value="${k}"${s.role==k?' selected':''}>${v}</option>`).join('')}</select></td><td data-l="Status">${s.active?'Active':'Inactive'}</td><td data-l="Actions" class="act"><button class="mini" data-tg="${safe(s.email)}" data-on="${s.active?1:0}">${s.active?'Deactivate':'Activate'}</button><button class="mini" data-rm="${safe(s.email)}">Remove</button></td></tr>`).join('')+'</tbody></table>':'<p class="empty">No one yet. Use "Make me the owner" above to begin.</p>'}
+$('#team').onchange=async e=>{const s=e.target.closest('[data-role]');if(!s)return;const{error}=await sb.from('staff').update({role:s.value}).eq('email',s.dataset.role);toast(error?error.message:'Role updated.');load()};
+$('#team').onclick=async e=>{const t=e.target.closest('[data-tg]'),r=e.target.closest('[data-rm]');
+ if(t){const{error}=await sb.from('staff').update({active:t.dataset.on!='1'}).eq('email',t.dataset.tg);toast(error?error.message:(t.dataset.on=='1'?'Deactivated.':'Activated.'));load()}
+ if(r&&confirm('Remove '+r.dataset.rm+' from the team? Their login will stay, but they will have no access.')){const{error}=await sb.from('staff').delete().eq('email',r.dataset.rm);toast(error?error.message:'Removed.');load()}};
+$('#claim').onclick=async()=>{const{error}=await sb.rpc('claim_owner');$('#cmsg').textContent=error?'Could not set up roles: '+error.message:'';if(!error){toast('You are now the owner. Add your team below.');location.reload()}};
+$('#add').onclick=async()=>{const name=$('#sn').value.trim(),email=$('#se').value.trim().toLowerCase(),role=$('#sr').value,password=$('#sp').value;
+ if(!name||!/^\S+@\S+\.\S+$/.test(email))return $('#msg').textContent='Enter a name and a valid email address.';
+ if($('#setup').hidden===false)return $('#msg').textContent='Click "Make me the owner" first.';
+ $('#msg').textContent='';const b=$('#add');b.disabled=true;
+ try{const{data}=await sb.auth.getSession(),r=await fetch('/api/staff-create',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({name,email,role,password})}),x=await r.json().catch(()=>({error:apiFail(r.status).replace('/api/send-bill','/api/staff-create')}));
+  if(x.error)$('#msg').textContent='Not added: '+x.error;else{toast(x.created?'Staff member added with a new login.':'Staff member added.');$('#sn').value=$('#se').value=$('#sp').value='';load()}}
+ catch{$('#msg').textContent='Adding staff works only on the live Vercel site.'}b.disabled=false};
+load();
+</script></body></html>

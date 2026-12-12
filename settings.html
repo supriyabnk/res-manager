@@ -19,7 +19,7 @@
 <script src="js/app.js"></script>
 <script src="lib/emailbill.js"></script>
 <script>
-guard();document.querySelector('section.panel').classList.add('loadfields');const F=['restaurant_name','tagline','address','contact_phone','contact_email','gstin','gst_percent','email_from_name','email_subject','email_greeting','email_message','footer_note'],OPT=['tagline','address','contact_phone','contact_email','gstin','email_from_name'];
+guard();requireRole(OM);document.querySelector('section.panel').classList.add('loadfields');const F=['restaurant_name','tagline','address','contact_phone','contact_email','gstin','gst_percent','email_from_name','email_subject','email_greeting','email_message','footer_note'],OPT=['tagline','address','contact_phone','contact_email','gstin','email_from_name'];
 const val=()=>{const c={};F.forEach(k=>c[k]=$('#'+k).value.trim());c.gst_percent=Number(c.gst_percent)||0;return c};
 const sample=()=>{const c=val(),sub=520,gst=Math.round(sub*c.gst_percent)/100;return{cfg:c,site:location.origin,link:'#',guest:{name:'Asha Verma',phone:'+91 98765 43210',email:'asha@example.com'},others:['Rohan'],bill:{no:'CAF-261204-0007',date:new Date(),table:4,mode:'upi',items:[{name:'Chicken tikka',qty:1,price:280},{name:'Butter naan',qty:4,price:60}],sub,gst,total:sub+gst}}};
 let tm;const paint=()=>{clearTimeout(tm);tm=setTimeout(()=>{$('#pv').srcdoc=EmailBill.render(sample()).html},150)};

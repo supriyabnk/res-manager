@@ -8,7 +8,7 @@
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script>
-guard();let cur='7',ALL=[];
+guard();requireRole(OM);let cur='7',ALL=[];
 const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'-',when=x=>new Date(x).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const dist=(a)=>{const m=Math.max(1,...[1,2,3,4,5].map(n=>a.filter(x=>x==n).length));return[5,4,3,2,1].map(n=>{const c=a.filter(x=>x==n).length;return `<div class="hb"><span>${n} star${n>1?'s':''}</span><div><i style="width:${c/m*100}%"></i></div><b>${c}</b></div>`}).join('')};
 function render(){const lim=cur=='all'?0:Date.now()-cur*864e5,rows=ALL.filter(r=>new Date(r.created_at)>=lim),f=rows.map(r=>r.food),s=rows.map(r=>r.service),low=rows.filter(r=>r.food<=2||r.service<=2).length;

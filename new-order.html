@@ -1,16 +1,39 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>New order</title><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><meta name="theme-color" content="#5b1a08"><link rel="stylesheet" href="css/style.css"></head><body>
 <header class="top"><b>New order for a table</b><nav></nav></header>
-<main style="max-width:640px"><input id="tn" type="number" min="1" placeholder="Table number" style="margin-bottom:14px"><div class="panel" id="list"></div>
-<div class="row"><b id="tot">Rs 0</b><button class="btn" id="place">Place order</button></div><p class="msg" id="msg"></p></main>
+<main style="max-width:780px">
+<div class="panel"><h2>Table</h2><div class="f"><small>Table number</small><input id="tn" type="number" min="1" placeholder="e.g. 4"></div><div id="here" style="margin-top:10px"></div></div>
+<div class="panel"><h2>Customer details <small style="font-weight:400">(optional, but needed to email the bill)</small></h2>
+<div class="mgrid"><div class="f s6"><small>Customer name</small><input id="cn" autocomplete="off" placeholder="Full name"></div>
+<div class="f s6"><small>Mobile number</small><div class="phone"><select id="cc" aria-label="Country code"></select><input id="cp" type="tel" inputmode="numeric" placeholder="Mobile number"></div></div>
+<div class="f s6"><small>Email <span style="font-weight:400">(optional)</span></small><input id="ce" type="email" placeholder="name@example.com"></div></div></div>
+<div class="panel"><h2>Dishes</h2><div id="list"></div></div>
+<div class="row"><b id="tot" style="font-size:1.3rem">₹0</b><button class="btn" id="place">Place order</button></div><p class="msg" id="msg"></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script>
-guard();let items=[],q={};
-sb.from('menu_items').select('*').eq('available',true).order('category').order('name').then(({data})=>{items=data||[];$('#list').innerHTML=items.map(i=>`<div class="line"><span>${i.name}<br><small>${i.category} | ${money(i.price)}</small></span><span class="q"><button data-d="-1" data-id="${i.id}">−</button><b id="q${i.id}">0</b><button data-d="1" data-id="${i.id}">+</button></span></div>`).join('')});
+guard();requireRole(OMC);let items=[],q={};$('#list').innerHTML=SK.lines(5);
+$('#cc').innerHTML=CC.map(([n,c])=>`<option value="${c}">${n} (+${c})</option>`).join('');
+sb.from('menu_items').select('*').eq('available',true).order('category').order('name').then(({data})=>{items=data||[];$('#list').innerHTML=items.map(i=>`<div class="line"><span>${safe(i.name)}<br><small>${safe(i.category)} | ${money(i.price)}</small></span><span class="q"><button data-d="-1" data-id="${i.id}">−</button><b id="q${i.id}">0</b><button data-d="1" data-id="${i.id}">+</button></span></div>`).join('')||'<p class="empty">No dishes available.</p>'});
 const draw=()=>{let t=0;items.forEach(i=>{$('#q'+i.id).textContent=q[i.id]||0;t+=(q[i.id]||0)*i.price});$('#tot').textContent=money(t);return t};
 $('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;q[id]=Math.max(0,Math.min(20,(q[id]||0)+ +b.dataset.d));draw()};
-$('#place').onclick=async()=>{const sel=items.filter(i=>q[i.id]);if(!$('#tn').value||!sel.length)return $('#msg').textContent='Enter a table number and pick at least one item.';
-const tn=+$('#tn').value;let sid=(await sb.from('sessions').select('id').eq('table_no',tn).eq('status','open').maybeSingle()).data?.id;if(!sid)sid=(await sb.from('sessions').insert({table_no:tn}).select('id').single()).data?.id;const{error}=await sb.from('orders').insert({session_id:sid,table_no:tn,ordered_by:'Staff',items:sel.map(i=>({id:i.id,name:i.name,price:i.price,qty:q[i.id]})),total:draw(),status:'accepted'});
-if(error)return $('#msg').textContent='Could not place the order. Try again.';location.href='dashboard.html'};
+// show guests already at the table so staff can pick one instead of retyping
+let G=[],lastT=null,tmr;
+async function showHere(){const t=+$('#tn').value;if(t===lastT)return;lastT=t;let html='',g2=[];
+ if(t){const{data:s}=await sb.from('sessions').select('id').eq('table_no',t).eq('status','open').maybeSingle();
+  if(s){const{data}=await sb.from('guests').select('id,name,phone,email').eq('session_id',s.id).order('joined_at');g2=data||[];
+   html=g2.length?'<small>Already at this table (tap to use):</small><div class="prow" style="margin-top:6px">'+g2.map((g,k)=>`<button class="mini" data-g="${k}">${safe(g.name)}</button>`).join('')+'</div>':''}}
+ if(t===+$('#tn').value){G=g2;$('#here').innerHTML=html}}
+$('#tn').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(showHere,400)});$('#tn').addEventListener('change',showHere);
+$('#here').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=G[+b.dataset.g],m=CC.map(x=>String(x[1])).sort((a,c)=>c.length-a.length).find(c=>g.phone.slice(1).startsWith(c));$('#cn').value=g.name;$('#ce').value=g.email||'';if(m){$('#cc').value=m;$('#cp').value=g.phone.slice(1+m.length)}};
+$('#place').onclick=async()=>{const sel=items.filter(i=>q[i.id]),tn=+$('#tn').value,name=$('#cn').value.trim(),em=$('#ce').value.trim(),c=$('#cc').value;let d=$('#cp').value.replace(/\D/g,'');if(c=='91')d=d.replace(/^(91|0)(?=\d{10}$)/,'');
+ if(!tn||!sel.length)return $('#msg').textContent='Enter a table number and pick at least one dish.';
+ const any=name||d||em;if(any){if(!name)return $('#msg').textContent='Enter the customer name.';if(!(c=='91'?/^[6-9]\d{9}$/.test(d):/^\d{6,14}$/.test(d)))return $('#msg').textContent=c=='91'?'Enter a valid 10-digit mobile number.':'Enter a valid mobile number.';if(em&&!/^\S+@\S+\.\S+$/.test(em))return $('#msg').textContent='That email address looks incorrect.'}
+ $('#msg').textContent='';const b=$('#place');b.disabled=true;
+ let sid=(await sb.from('sessions').select('id').eq('table_no',tn).eq('status','open').maybeSingle()).data?.id;if(!sid)sid=(await sb.from('sessions').insert({table_no:tn}).select('id').single()).data?.id;
+ let gid=null,gname=null;
+ if(any){const phone='+'+c+d,ex=(await sb.from('guests').select('id,name').eq('session_id',sid).eq('phone',phone).maybeSingle()).data;
+  if(ex){gid=ex.id;gname=ex.name}else{const r=await sb.from('guests').insert({session_id:sid,name,phone,email:em||null}).select('id').single();gid=r.data?.id||null;gname=name}}
+ const{error}=await sb.from('orders').insert({session_id:sid,table_no:tn,guest_id:gid,ordered_by:gname||'Staff',items:sel.map(i=>({id:i.id,name:i.name,price:i.price,qty:q[i.id]})),total:draw(),status:'accepted'});
+ if(error){b.disabled=false;return $('#msg').textContent='Could not place the order. Try again.'}location.href='dashboard.html'};
 </script></body></html>

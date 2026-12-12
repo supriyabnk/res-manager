@@ -12,7 +12,7 @@
 <script src="js/config.js"></script>
 <script src="js/app.js"></script>
 <script>
-guard();let cur='today',B=[];
+guard();requireRole(OM);let cur='today',B=[];
 const sod=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d};
 const RG={today:()=>[sod(0),sod(1)],yesterday:()=>[sod(-1),sod(0)],w:()=>[sod(-6),sod(1)],m30:()=>[sod(-29),sod(1)],month:()=>{const d=new Date();return[new Date(d.getFullYear(),d.getMonth(),1),new Date(d.getFullYear(),d.getMonth()+1,1)]},custom:()=>[new Date($('#d1').value+'T00:00'),new Date(new Date($('#d2').value+'T00:00').getTime()+864e5)]};
 const toast=m=>{$('#toast').textContent=m;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,5000)};
